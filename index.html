@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 Trip Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #15140f; color: #e8e0d0; font-family: 'DM Sans', sans-serif; padding: 40px 24px 60px; }
+  .container { max-width: 760px; margin: 0 auto; }
+
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px; color: #c8a96e;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-label::before {
+    content: ''; display: inline-block; width: 24px; height: 1px; background: #c8a96e; opacity: 0.4;
+  }
+  .section-label::after {
+    content: ''; display: inline-block; flex: 1; height: 1px; background: #c8a96e; opacity: 0.15;
+  }
+
+  .day-card {
+    background: #1e1c17; border: 1px solid #333028; border-radius: 16px;
+    margin-bottom: 16px; overflow: hidden; transition: all 0.3s ease;
+  }
+  .day-header {
+    padding: 20px 24px; cursor: pointer; display: flex; align-items: center; gap: 16px;
+    user-select: none;
+  }
+  .day-header:hover { background: #22201a; }
+  .day-number {
+    font-family: 'DM Mono', monospace; font-size: 11px; color: #c8a96e;
+    letter-spacing: 0.08em; text-transform: uppercase; min-width: 52px;
+  }
+  .day-date {
+    font-family: 'DM Mono', monospace; font-size: 11px; color: #5a5548; min-width: 60px;
+  }
+  .day-title {
+    font-family: 'Instrument Serif', serif; font-size: 20px; color: #e8e0d0; flex: 1;
+  }
+  .day-emoji { font-size: 24px; }
+  .day-chevron {
+    color: #5a5548; font-size: 18px; transition: transform 0.3s ease; font-family: system-ui;
+  }
+  .day-chevron.open { transform: rotate(180deg); }
+
+  .day-content { max-height: 0; overflow: hidden; transition: max-height 0.4s ease; }
+  .day-content.open { max-height: 2000px; }
+  .day-inner { padding: 0 24px 24px; }
+
+  .day-tagline {
+    font-size: 14px; color: #b0a898; line-height: 1.6; margin-bottom: 20px;
+    padding-bottom: 16px; border-bottom: 1px solid #2a2820;
+  }
+
+  .detail-section { margin-bottom: 20px; }
+  .detail-label {
+    font-family: 'DM Mono', monospace; font-size: 11px; color: #c8a96e;
+    letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px;
+  }
+  .detail-text { font-size: 14px; color: #d0c8b8; line-height: 1.6; }
+  .detail-item {
+    font-size: 14px; color: #d0c8b8; line-height: 1.6;
+    padding-left: 16px; position: relative; margin-bottom: 6px;
+  }
+  .detail-item::before { content: '›'; position: absolute; left: 0; color: #c8a96e; }
+
+  .info-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .pill {
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    padding: 4px 12px; border-radius: 20px; letter-spacing: 0.04em;
+  }
+  .pill-hike { background: #2a3a2a; color: #7cb87a; border: 1px solid #3a4a3a; }
+  .pill-food { background: #3a2a20; color: #c8966e; border: 1px solid #4a3a30; }
+  .pill-activity { background: #2a2a3a; color: #7a8ac8; border: 1px solid #3a3a4a; }
+  .pill-run { background: #2a3035; color: #6ab0c8; border: 1px solid #3a4045; }
+  .pill-town { background: #35302a; color: #c8b87a; border: 1px solid #454035; }
+  .pill-drive { background: #302a35; color: #b07ac8; border: 1px solid #403545; }
+
+  .food-recs {
+    background: #26241e; border-radius: 12px; padding: 16px; border: 1px solid #333028;
+  }
+  .food-item { font-size: 13px; color: #b0a898; line-height: 1.6; margin-bottom: 4px; }
+  .food-name { color: #c8966e; font-weight: 500; }
+
+  .cards-row { display: flex; gap: 12px; }
+  .trip-card {
+    background: #1e1c17; border: 2px solid #333028; border-radius: 16px;
+    padding: 24px 20px; cursor: pointer; transition: all 0.3s ease;
+    flex: 1; min-width: 0; position: relative; overflow: hidden;
+  }
+  .trip-card:hover { border-color: #555045; }
+  .trip-card.selected { background: linear-gradient(135deg, #2d2a24 0%, #3a362d 100%); border-color: #c8a96e; }
+  .picked-badge {
+    display: none; position: absolute; top: 12px; right: 12px;
+    background: #c8a96e; color: #1e1c17; border-radius: 20px; padding: 2px 10px;
+    font-size: 12px; font-weight: 700; font-family: 'DM Mono', monospace; letter-spacing: 0.05em;
+  }
+  .trip-card.selected .picked-badge { display: block; }
+  .card-emoji { font-size: 36px; margin-bottom: 8px; }
+  .card-title { font-family: 'Instrument Serif', serif; font-size: 24px; color: #e8e0d0; margin-bottom: 4px; }
+  .trip-card.selected .card-title { color: #c8a96e; }
+  .card-meta { font-family: 'DM Mono', monospace; font-size: 12px; color: #8a8070; margin-bottom: 8px; letter-spacing: 0.03em; }
+  .card-tagline { font-size: 14px; color: #b0a898; line-height: 1.5; }
+
+  .oct-details {
+    background: #1e1c17; border: 1px solid #333028; border-radius: 16px;
+    padding: 28px; margin-top: 16px; animation: fadeSlideIn 0.4s ease;
+  }
+  .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+  .highlight-item {
+    font-size: 14px; color: #d0c8b8; line-height: 1.5;
+    padding-left: 16px; position: relative; margin-bottom: 8px;
+  }
+  .highlight-item::before { content: '›'; position: absolute; left: 0; color: #c8a96e; }
+  .itinerary-row { display: flex; gap: 12px; align-items: baseline; margin-bottom: 6px; }
+  .itinerary-day { font-family: 'DM Mono', monospace; font-size: 12px; color: #8a8070; min-width: 44px; flex-shrink: 0; }
+  .itinerary-desc { font-size: 14px; color: #d0c8b8; line-height: 1.5; }
+  .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .pro-box, .con-box { background: #26241e; border-radius: 12px; padding: 16px; border: 1px solid #333028; }
+  .pro-label { font-family: 'DM Mono', monospace; font-size: 11px; color: #7cb87a; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; }
+  .con-label { font-family: 'DM Mono', monospace; font-size: 11px; color: #c27a6a; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; }
+  .pro-text, .con-text { font-size: 13px; color: #b0a898; line-height: 1.6; }
+
+  .year-summary {
+    margin-top: 48px; background: #1e1c17; border: 1px solid #333028;
+    border-radius: 16px; padding: 24px 20px;
+  }
+  .year-label { font-family: 'DM Mono', monospace; font-size: 11px; color: #c8a96e; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 16px; }
+  .year-items { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .year-item { display: flex; align-items: center; gap: 8px; }
+  .year-item-inner { text-align: center; transition: opacity 0.3s ease; }
+  .year-item-inner.inactive { opacity: 0.4; }
+  .year-item-emoji { font-size: 24px; margin-bottom: 4px; }
+  .year-item-month { font-family: 'DM Mono', monospace; font-size: 10px; color: #c8a96e; letter-spacing: 0.08em; }
+  .year-item-month.fixed { color: #8a8070; }
+  .year-item-label { font-family: 'DM Sans', sans-serif; font-size: 13px; color: #d0c8b8; font-weight: 500; }
+  .year-item-label.inactive { color: #5a5548; }
+  .year-connector { width: 32px; height: 1px; background: #333028; flex-shrink: 0; }
+  .combo-verdict { margin-top: 20px; padding-top: 16px; border-top: 1px solid #2a2820; animation: fadeSlideIn 0.4s ease; }
+  .combo-text { font-size: 14px; color: #b0a898; line-height: 1.6; font-style: italic; }
+
+  .utah-teaser {
+    margin-top: 24px; background: linear-gradient(135deg, #1e1c17 0%, #22201a 100%);
+    border: 1px dashed #333028; border-radius: 16px; padding: 20px; text-align: center; opacity: 0.7;
+  }
+  .utah-label { font-family: 'DM Mono', monospace; font-size: 11px; color: #8a8070; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+  .utah-title { font-family: 'Instrument Serif', serif; font-size: 20px; color: #c8a96e; }
+
+  .reminders-box {
+    background: #26241e; border: 1px solid #333028; border-radius: 12px; padding: 16px 20px; margin-top: 20px;
+  }
+  .reminder-item { font-size: 13px; color: #b0a898; line-height: 1.6; margin-bottom: 4px; padding-left: 20px; position: relative; }
+  .reminder-item::before { content: '⚠'; position: absolute; left: 0; font-size: 11px; }
+
+  .hero-subtitle { font-family: 'DM Mono', monospace; font-size: 11px; color: #8a8070; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 12px; text-align: center; }
+  .hero-title { font-family: 'Instrument Serif', serif; font-size: 40px; color: #e8e0d0; line-height: 1.1; margin-bottom: 8px; text-align: center; }
+  .hero-sub { font-family: 'DM Sans', sans-serif; font-size: 15px; color: #8a8070; text-align: center; margin-bottom: 24px; }
+  .timeline-box { background: #1e1c17; border: 1px solid #333028; border-radius: 16px; padding: 28px 24px 24px; margin-bottom: 28px; }
+  .explanation-box {
+    background: #1e1c17; border: 1px solid #333028; border-radius: 12px;
+    padding: 16px 20px; font-size: 14px; color: #b0a898; line-height: 1.7; text-align: center;
+  }
+  .accent { color: #c8a96e; }
+
+  @media (max-width: 600px) {
+    .details-grid, .pros-cons { grid-template-columns: 1fr; }
+    .hero-title { font-size: 32px; }
+    body { padding: 24px 16px 40px; }
+    .day-header { padding: 16px; gap: 10px; }
+    .day-inner { padding: 0 16px 20px; }
+    .day-title { font-size: 17px; }
+    .day-date { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="container" id="app"></div>
+
+<script>
+const DAYS = [
+  {
+    num: 1, date: "Thu 6/18", title: "Arrive + Boulder", emoji: "✈️",
+    pills: ["town", "food"],
+    tagline: "Fly into Denver, pick up the rental car, and drive 45 minutes to Boulder. Settle in, stretch your legs on Pearl Street, and get your bearings. Early to bed — tomorrow is a big day.",
+    sections: [
+      { label: "The Plan", items: [
+        "Fly into Denver, pick up rental car",
+        "Drive to Boulder (~45 min), check into hotel",
+        "Walk Pearl Street — pedestrian mall with buskers, independent shops, restaurants",
+        "Get oriented: find the coffee spots, scope out dinner"
+      ]}
+    ],
+    food: [
+      { name: "The Kitchen", desc: "Farm-to-table on Pearl Street, great without being fussy" },
+      { name: "Rincon Argentino", desc: "Empanadas — quick and delicious" },
+      { name: "Illegal Pete's", desc: "Boulder institution — mission-style burritos, casual, reliable" }
+    ],
+    running: "Easy 30-min shakeout on Boulder Creek Path if you're feeling it after traveling. No pressure."
+  },
+  {
+    num: 2, date: "Fri 6/19", title: "Boulder's Backyard — Double Feature", emoji: "🥾",
+    pills: ["hike", "food"],
+    tagline: "Two completely different hikes sandwiching a one-of-a-kind lunch. Morning at the Flatirons for a panoramic payoff, lunch in a hand-carved teahouse shipped from Tajikistan, then an afternoon in a dramatic narrow canyon with 1,000-foot rock walls. The best hiking day of the trip.",
+    sections: [
+      { label: "Morning Hike — Royal Arch Trail", items: [
+        "3.4 miles round trip, moderate with some scrambling",
+        "Payoff: a massive natural stone arch framing a panoramic view of Boulder and the plains",
+        "Start by 8 AM before it gets warm — trailhead at Chautauqua Park",
+        "Best effort-to-reward hike near town. Done by ~10:30."
+      ]},
+      { label: "Lunch — Boulder Dushanbe Teahouse", items: [
+        "Hand-carved teahouse shipped piece by piece from Tajikistan and reassembled in Boulder",
+        "Stunning ceiling and woodwork — genuinely one of a kind in the US",
+        "Right on Boulder Creek in central Boulder",
+        "Good food, great atmosphere. Perfect breather between hikes."
+      ]},
+      { label: "Afternoon Hike — Eldorado Canyon", items: [
+        "20-minute drive from Boulder",
+        "Dramatic narrow canyon with towering rock walls and a creek running through",
+        "Rattlesnake Gulch Trail — 3.6 miles, moderate, ends at old hotel ruins with canyon views",
+        "Or Fowler Trail — easy, creek-side, watch world-class rock climbers scaling the walls above you",
+        "Totally different vibe from the morning hike — the setting IS the experience"
+      ]}
+    ],
+    food: [
+      { name: "Boxcar Coffee Roasters", desc: "Pre-hike morning coffee — excellent beans, minimal vibe" },
+      { name: "Ozo Coffee", desc: "Another great roaster, multiple Boulder locations" },
+      { name: "Boulder Dushanbe Teahouse", desc: "Lunch — hand-carved Tajik teahouse, stunning interior, right on the creek" },
+      { name: "Basta", desc: "Dinner — excellent Italian, casual atmosphere, outstanding pasta" }
+    ],
+    running: null
+  },
+  {
+    num: 3, date: "Sat 6/20", title: "Farmers Market + Rafting + Idaho Springs", emoji: "🌊",
+    pills: ["activity", "town", "food", "run"],
+    tagline: "Start at the Saturday farmers market, then head west for whitewater. Class II-III rapids on Clear Creek — exciting but beginner-friendly. You will get wet. Afternoon in an old mining town with Colorado mountain pizza and honey crust.",
+    sections: [
+      { label: "Morning — Farmers Market + Rafting", items: [
+        "Boulder Farmers Market on 13th Street — opens at 8 AM, pastry + coffee + quick browse",
+        "Head to Clear Creek for rafting (~45 min drive from Boulder)",
+        "Book with a local outfitter in advance — trips start around 10 AM",
+        "2-3 hours on the water, Class II-III rapids",
+        "Late June snowmelt = good water levels, exciting but safe for beginners"
+      ]},
+      { label: "Afternoon — Idaho Springs", items: [
+        "Old mining town with real character",
+        "Walk the main street, check out the old buildings",
+        "Lunch at Beau Jo's — Colorado mountain pizza, thick braided crust dipped in honey",
+        "Optional: Indian Hot Springs — rustic, real hot springs, good post-rafting soak"
+      ]}
+    ],
+    food: [
+      { name: "Boulder Farmers Market", desc: "Saturday morning — pastries, local produce, live music" },
+      { name: "Beau Jo's (Idaho Springs)", desc: "Colorado institution — mountain pizza with honey crust" },
+      { name: "Curry N Kebob (Boulder)", desc: "Dinner — excellent Indian food" },
+      { name: "Rosetta Hall (Boulder)", desc: "Alternative — fun food hall with multiple options" }
+    ],
+    running: "Morning run before the market. Boulder Creek Path, easy 3-4 miles. Get it done early."
+  },
+  {
+    num: 4, date: "Sun 6/21", title: "Garden of the Gods + Manitou Springs", emoji: "🪨",
+    pills: ["hike", "town", "drive"],
+    tagline: "Day trip south to a completely different landscape. Massive red sandstone formations against Pikes Peak, then a quirky mountain town where you taste natural mineral springs. The most visually unique day of the trip.",
+    sections: [
+      { label: "Morning — Garden of the Gods", items: [
+        "1.5 hr drive south from Boulder. Free entry.",
+        "Massive red rock formations — 300 ft tall — with Pikes Peak behind them",
+        "Hike Perkins Central Garden Trail or Siamese Twins trail for best views",
+        "Easy trails, 1-2 hours total. The scenery is the payoff.",
+        "Morning light is best for photos"
+      ]},
+      { label: "Afternoon — Manitou Springs", items: [
+        "Right next to Garden of the Gods",
+        "Small mountain town in a narrow valley — creative, quirky energy",
+        "8 natural mineral springs scattered around town — each one tastes different",
+        "Grab a cup and do a spring-by-spring tasting tour",
+        "Independent shops, galleries, fun to wander"
+      ]},
+      { label: "Optional — The Manitou Incline", items: [
+        "2,744 steps straight up a mountainside. 2,000 ft gain in under a mile.",
+        "Famous, brutal, incredible view at the top",
+        "About an hour up. Legendary Colorado challenge.",
+        "Skip if your legs are done. Zero shame."
+      ]}
+    ],
+    food: [
+      { name: "Sahara Café (Manitou)", desc: "Great Mediterranean food" },
+      { name: "Adam's Mountain Café (Manitou)", desc: "Creative brunch/lunch" },
+      { name: "Loyal Coffee (Colorado Springs)", desc: "Excellent roaster — worth the stop" }
+    ],
+    running: "Optional easy 30 min in Manitou Springs before driving back. Running at the base of Pikes Peak is a cool memory."
+  },
+  {
+    num: 5, date: "Mon 6/22", title: "Rocky Mountain National Park", emoji: "🏔️",
+    pills: ["hike", "drive", "town"],
+    tagline: "The big one — and on a Monday, so fewer crowds and easier timed entry. Drive up through Lyons to RMNP, hit Trail Ridge Road (highest continuous paved road in the US, 12,000+ ft), and hike to alpine lakes. Stop in Estes Park on the way back.",
+    sections: [
+      { label: "Morning", items: [
+        "Early start — weekday means better parking and thinner crowds",
+        "Drive to RMNP through Lyons (~1 hr). Quick stop in Lyons for coffee if you're ahead of schedule",
+        "Enter the park with your timed entry reservation (easier to get on a Monday)"
+      ]},
+      { label: "In the Park", items: [
+        "Drive Trail Ridge Road — tops out over 12,000 ft with alpine tundra views",
+        "Alpine Visitor Center at the top — highest visitor center in the NPS",
+        "Hike: Emerald Lake Trail — 3.6 miles round trip past three alpine lakes",
+        "Each lake is more beautiful than the last. Final lake sits in a cirque below Hallett Peak",
+        "Moderate difficulty, stunning destination"
+      ]},
+      { label: "Evening — Estes Park", items: [
+        "Classic mountain town — elk literally walking through the streets",
+        "Walk around, grab ice cream, browse shops",
+        "The Stanley Hotel is there if you're into The Shining",
+        "Last night in Boulder — find a great dinner spot for the farewell"
+      ]}
+    ],
+    food: [
+      { name: "Kind Coffee (Estes Park)", desc: "Great coffee stop on the way back" },
+      { name: "Mountain Sun Pub (Boulder)", desc: "Casual brewpub farewell dinner" }
+    ],
+    running: "Rest day. Plenty of walking and altitude doing the work for you."
+  },
+  {
+    num: 6, date: "Tue 6/23", title: "Nederland + Red Rocks + Depart", emoji: "🥧",
+    pills: ["town", "drive", "food", "activity"],
+    tagline: "No alarm. Drive up a beautiful canyon to a tiny, weird, wonderful mountain town. Coffee, pie, one last mountain moment. Then back through Boulder for a farewell lunch and stop at Red Rocks Amphitheatre on the way to the airport.",
+    sections: [
+      { label: "Morning — Nederland", items: [
+        "30 min drive up Boulder Canyon — winding road, gorgeous",
+        "Tiny mountain town at 8,200 ft — 'mountain hippie' vibe",
+        "Walk the funky main street, grab coffee and pie at Ned's",
+        "Optional: Brainard Lake nearby — alpine lake, mountain backdrops (check if road is open)"
+      ]},
+      { label: "Afternoon — Red Rocks + Depart", items: [
+        "Red Rocks Amphitheatre is on the way to Denver airport — 30 min detour",
+        "Walk the venue, take in the natural rock formations, run the stairs if you're feeling it",
+        "One of the most famous music venues in the world — worth seeing even without a concert",
+        "Then continue to Denver airport (~30 min from Red Rocks)",
+        "Fly home"
+      ]}
+    ],
+    food: [
+      { name: "Ned's (Nederland)", desc: "Pie. Just get the pie." },
+      { name: "Your favorite Boulder spot", desc: "Farewell lunch back in Boulder before heading south" }
+    ],
+    running: null
+  }
+];
+
+const OCT_TRIPS = {
+  nm: {
+    id: "nm", title: "New Mexico", emoji: "🏜️",
+    duration: "4 days", timing: "Mid-to-late October",
+    tagline: "Desert, culture, Santa Fe food, White Sands at sunset",
+    flyIn: "ABQ in → El Paso out (one-way, no backtracking)",
+    highlights: [
+      "White Sands at sunset — miles of white gypsum dunes, otherworldly",
+      "Santa Fe — Canyon Road galleries, Meow Wolf, incredible food scene",
+      "Carlsbad Caverns — 56°F underground, natural entrance hike, bat flight at dusk",
+      "Sangre de Cristo mountain fall colors around Santa Fe",
+      "Roswell — kitschy alien tourist stop between stops"
+    ],
+    itinerary: [
+      { day: 1, desc: "Fly into ABQ → Santa Fe. Meow Wolf, Canyon Road, dinner on the plaza." },
+      { day: 2, desc: "Santa Fe day. Foothills hike in Sangre de Cristos. Food tour." },
+      { day: 3, desc: "Drive to White Sands (~4 hrs). Sunset dune hike — the main event." },
+      { day: 4, desc: "Morning at Carlsbad Caverns. Fly home from El Paso." }
+    ],
+    whyThis: "Compact and efficient — 4 days, one-way route, zero wasted time. White Sands sunset is genuinely bucket-list. Santa Fe food and culture adds a dimension you won't get from any other trip. Perfect taper-phase trip.",
+    whyNot: "Less hiking-intensive than Colorado. More road trip / sightseeing. Day 3 is a long drive.",
+    running: "Santa Fe trails at ~7,000 ft are great. Sunrise on the White Sands dunes would be unforgettable. Taper = easy miles only."
+  },
+  colorado_oct: {
+    id: "colorado_oct", title: "Colorado Round 2", emoji: "🍂",
+    duration: "4–5 days", timing: "Mid-to-late October",
+    tagline: "Back to the mountains — now with golden aspens",
+    flyIn: "Denver → drive to Boulder or mountain town",
+    highlights: [
+      "Aspen groves turning gold — world-class fall colors",
+      "Rocky Mountain National Park with fall elk rut (bugling elk!)",
+      "Maroon Bells in autumn — the iconic Colorado postcard",
+      "Fewer crowds than summer, crisp mountain air",
+      "Explore areas you didn't hit in June — deeper into the Rockies"
+    ],
+    itinerary: [
+      { day: 1, desc: "Fly into Denver → drive to Estes Park or a new base." },
+      { day: 2, desc: "RMNP — fall colors, elk rut viewing, different trails from June." },
+      { day: 3, desc: "Drive to Maroon Bells area or explore new territory." },
+      { day: 4, desc: "Mountain town day — Salida, Buena Vista, or hot springs." },
+      { day: 5, desc: "Optional extra day or fly home from Denver." }
+    ],
+    whyThis: "You already know you love it. Fall colors are elite. Elk rut is a unique October experience. Go deeper into areas you didn't reach in June.",
+    whyNot: "Late October at high elevation is a gamble — possible snow. You're doing Colorado in June already — less variety in your trip year.",
+    running: "Cooler temps ideal for running. Altitude still a factor. Taper phase = keep it easy."
+  }
+};
+
+const PILL_LABELS = {
+  hike: "Hiking", food: "Food & Coffee", activity: "Activity",
+  run: "Running", town: "Town", drive: "Scenic Drive"
+};
+const PILL_CLASS = {
+  hike: "pill-hike", food: "pill-food", activity: "pill-activity",
+  run: "pill-run", town: "pill-town", drive: "pill-drive"
+};
+
+let state = { oct: null, openDays: {} };
+
+function toggleDay(num) {
+  state.openDays[num] = !state.openDays[num];
+  render();
+}
+
+function pickOct(id) {
+  state.oct = state.oct === id ? null : id;
+  render();
+}
+
+function render() {
+  const app = document.getElementById('app');
+  const { oct, openDays } = state;
+  const octTrip = oct ? OCT_TRIPS[oct] : null;
+
+  app.innerHTML = `
+    <div style="margin-bottom:40px">
+      <div class="hero-subtitle">2026 Trip Planner</div>
+      <div class="hero-title">The Adventures</div>
+      <div class="hero-sub">Colorado in June is locked. October is still up for grabs.</div>
+      <div class="timeline-box">
+        <svg viewBox="0 0 700 80" style="width:100%;height:auto">
+          <line x1="50" y1="30" x2="650" y2="30" stroke="#333028" stroke-width="2"/>
+          <rect x="30" y="12" width="160" height="36" rx="18" fill="#2a2820" stroke="#c8a96e" stroke-width="1.5"/>
+          <text x="110" y="35" text-anchor="middle" fill="#c8a96e" font-family="DM Mono,monospace" font-size="11" font-weight="500">🏔️ JUN 18–23</text>
+          <text x="110" y="60" text-anchor="middle" fill="#7cb87a" font-family="DM Mono,monospace" font-size="10">Colorado ✓</text>
+          <line x1="205" y1="30" x2="265" y2="30" stroke="#333028" stroke-width="2"/>
+          <polygon points="262,25 272,30 262,35" fill="#333028"/>
+          <rect x="280" y="12" width="160" height="36" rx="18" fill="none" stroke="#c8a96e" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <text x="360" y="35" text-anchor="middle" fill="#c8a96e" font-family="DM Mono,monospace" font-size="11" font-weight="500">LATE OCT</text>
+          <text x="360" y="60" text-anchor="middle" fill="#8a8070" font-family="DM Sans,sans-serif" font-size="10">Taper Week · Pick below</text>
+          <line x1="455" y1="30" x2="505" y2="30" stroke="#333028" stroke-width="2"/>
+          <polygon points="502,25 512,30 502,35" fill="#333028"/>
+          <rect x="520" y="12" width="140" height="36" rx="18" fill="#2a2820" stroke="#5a5548" stroke-width="1.5"/>
+          <text x="590" y="35" text-anchor="middle" fill="#e8e0d0" font-family="DM Mono,monospace" font-size="11" font-weight="500">🏁 NOV 1 HM</text>
+          <text x="590" y="60" text-anchor="middle" fill="#8a8070" font-family="DM Sans,sans-serif" font-size="10">Golden Gate Half</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="section-label">June 18–23 — Colorado from Boulder</div>
+    <div class="explanation-box" style="margin-bottom:24px">
+      6 days, 5 nights · Fly into Denver, base in Boulder · Rental car needed · <span class="accent">Juneteenth weekend</span> — only 3 PTO days
+    </div>
+
+    ${DAYS.map(day => {
+      const isOpen = openDays[day.num];
+      return `
+        <div class="day-card">
+          <div class="day-header" onclick="toggleDay(${day.num})">
+            <div class="day-number">Day ${day.num}</div>
+            <div class="day-date">${day.date}</div>
+            <div class="day-title">${day.title}</div>
+            <div class="day-emoji">${day.emoji}</div>
+            <div class="day-chevron ${isOpen ? 'open' : ''}">▾</div>
+          </div>
+          <div class="day-content ${isOpen ? 'open' : ''}">
+            <div class="day-inner">
+              <div class="day-tagline">${day.tagline}</div>
+              <div class="info-pills">
+                ${day.pills.map(p => `<span class="pill ${PILL_CLASS[p]}">${PILL_LABELS[p]}</span>`).join('')}
+              </div>
+              ${day.sections.map(s => `
+                <div class="detail-section">
+                  <div class="detail-label">${s.label}</div>
+                  ${s.items.map(i => `<div class="detail-item">${i}</div>`).join('')}
+                </div>
+              `).join('')}
+              ${day.food ? `
+                <div class="detail-section">
+                  <div class="detail-label">Food & Coffee</div>
+                  <div class="food-recs">
+                    ${day.food.map(f => `<div class="food-item"><span class="food-name">${f.name}</span> — ${f.desc}</div>`).join('')}
+                  </div>
+                </div>
+              ` : ''}
+              ${day.running ? `
+                <div class="detail-section">
+                  <div class="detail-label">Running</div>
+                  <div class="detail-text">${day.running}</div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('')}
+
+    <div class="reminders-box">
+      <div class="detail-label" style="margin-bottom:10px">Don't Forget</div>
+      <div class="reminder-item">Book RMNP timed entry reservation in advance — they sell out</div>
+      <div class="reminder-item">Book rafting trip on Clear Creek in advance</div>
+      <div class="reminder-item">Altitude adds 30-60 sec/mile to running pace — just let it happen</div>
+      <div class="reminder-item">Rent a car at Denver airport — you need one the whole trip</div>
+    </div>
+
+    <div style="margin-top:56px;margin-bottom:12px">
+      <div class="section-label">Late October — Still Deciding</div>
+      <div class="explanation-box" style="margin-bottom:20px">
+        Taper week before the Nov 1 half marathon. Easy runs only. Tap a card for details.
+      </div>
+      <div class="cards-row">
+        <div class="trip-card ${oct === 'nm' ? 'selected' : ''}" onclick="pickOct('nm')">
+          <div class="picked-badge">PICKED</div>
+          <div class="card-emoji">🏜️</div>
+          <div class="card-title">New Mexico</div>
+          <div class="card-meta">4 days · Mid-to-late Oct</div>
+          <div class="card-tagline">Desert, culture, Santa Fe food, White Sands at sunset</div>
+        </div>
+        <div class="trip-card ${oct === 'colorado_oct' ? 'selected' : ''}" onclick="pickOct('colorado_oct')">
+          <div class="picked-badge">PICKED</div>
+          <div class="card-emoji">🍂</div>
+          <div class="card-title">Colorado</div>
+          <div class="card-meta">4–5 days · Mid-to-late Oct</div>
+          <div class="card-tagline">Mountains + golden aspens = peak fall colors</div>
+        </div>
+      </div>
+    </div>
+
+    ${octTrip ? `
+      <div class="oct-details">
+        <div class="details-grid">
+          <div>
+            <div class="detail-label">Getting There</div>
+            <div class="detail-text">${octTrip.flyIn}</div>
+          </div>
+          <div>
+            <div class="detail-label">Running</div>
+            <div class="detail-text">${octTrip.running}</div>
+          </div>
+        </div>
+        <div style="margin-bottom:24px">
+          <div class="detail-label">Highlights</div>
+          ${octTrip.highlights.map(h => `<div class="highlight-item">${h}</div>`).join('')}
+        </div>
+        <div style="margin-bottom:24px">
+          <div class="detail-label">Rough Itinerary</div>
+          ${octTrip.itinerary.map(i => `
+            <div class="itinerary-row">
+              <div class="itinerary-day">Day ${i.day}</div>
+              <div class="itinerary-desc">${i.desc}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="pros-cons">
+          <div class="pro-box">
+            <div class="pro-label">Why This One</div>
+            <div class="pro-text">${octTrip.whyThis}</div>
+          </div>
+          <div class="con-box">
+            <div class="con-label">The Tradeoff</div>
+            <div class="con-text">${octTrip.whyNot}</div>
+          </div>
+        </div>
+      </div>
+    ` : ''}
+
+    <div class="year-summary">
+      <div class="year-label">Your 2026</div>
+      <div class="year-items">
+        <div class="year-item">
+          <div class="year-item-inner">
+            <div class="year-item-emoji">🏔️</div>
+            <div class="year-item-month">JUN</div>
+            <div class="year-item-label">Colorado</div>
+          </div>
+        </div>
+        <div class="year-connector"></div>
+        <div class="year-item">
+          <div class="year-item-inner ${oct ? '' : 'inactive'}">
+            <div class="year-item-emoji">${octTrip ? octTrip.emoji : '✈️'}</div>
+            <div class="year-item-month">OCT</div>
+            <div class="year-item-label ${oct ? '' : 'inactive'}">${octTrip ? octTrip.title : '???'}</div>
+          </div>
+        </div>
+        <div class="year-connector"></div>
+        <div class="year-item">
+          <div class="year-item-inner">
+            <div class="year-item-emoji">🏁</div>
+            <div class="year-item-month fixed">NOV 1</div>
+            <div class="year-item-label">Half Marathon</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="utah-teaser">
+      <div class="utah-label">2027 — On Deck</div>
+      <div class="utah-title">🏜️ Utah Deep Cut — Zion · Escalante · Capitol Reef · Spa Finish</div>
+    </div>
+  `;
+}
+
+render();
+</script>
+</body>
+</html>
